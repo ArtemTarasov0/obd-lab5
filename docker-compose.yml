@@ -1,0 +1,44 @@
+# Лабораторна робота № 5. Адміністрування БД: два сервери MySQL 
+# primary: 127.0.0.1:3307    replica: 127.0.0.1:3308
+services:
+  primary:
+    image: mysql:8.0
+    container_name: lab5_primary
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - ./conf/primary.cnf:/tmp/primary.cnf:ro
+      - ./db/init:/docker-entrypoint-initdb.d
+      - primary_data:/var/lib/mysql
+    entrypoint: ["bash", "-c", "cp /tmp/primary.cnf /etc/mysql/conf.d/primary.cnf && chmod 644 /etc/mysql/conf.d/primary.cnf && exec docker-entrypoint.sh \"$@\"", "--"]
+    command: ["mysqld"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  replica:
+    image: mysql:8.0
+    container_name: lab5_replica
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3308:3306"
+    volumes:
+      - ./conf/replica.cnf:/tmp/replica.cnf:ro
+      - replica_data:/var/lib/mysql
+    entrypoint: ["bash", "-c", "cp /tmp/replica.cnf /etc/mysql/conf.d/replica.cnf && chmod 644 /etc/mysql/conf.d/replica.cnf && exec docker-entrypoint.sh \"$@\"", "--"]
+    command: ["mysqld"]
+    depends_on:
+      primary:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  primary_data:
+  replica_data:
