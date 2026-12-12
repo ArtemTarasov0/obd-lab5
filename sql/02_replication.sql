@@ -1,4 +1,4 @@
--- Лабораторна робота № 5. Крок 6: налаштування репліки 
+-- налаштування репліки 
 CHANGE REPLICATION SOURCE TO
   SOURCE_HOST = 'primary',
   SOURCE_PORT = 3306,
